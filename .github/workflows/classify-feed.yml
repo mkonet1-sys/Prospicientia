@@ -1,0 +1,55 @@
+# .github/workflows/classify-feed.yml
+# Free alternative to Vercel Pro crons
+# Hits /api/classify every 30 minutes via GitHub Actions scheduled workflow
+# GitHub Actions free tier: 2,000 minutes/month — this uses ~1,440 min/month (fine)
+#
+# Setup:
+#   1. Place this file at .github/workflows/classify-feed.yml in your repo
+#   2. Add PROSPICIENTIA_URL secret in GitHub → Settings → Secrets → Actions
+#      Value: https://your-vercel-domain.vercel.app
+#   3. Optionally add CRON_SECRET secret (same value as in Vercel env vars)
+#   4. Push — workflow activates automatically
+
+name: Classify feed
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # Every 30 minutes — free on GitHub Actions
+  workflow_dispatch:          # Allow manual trigger from GitHub Actions UI
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Trigger classify endpoint
+        run: |
+          HTTP_STATUS=$(curl -s -o /tmp/response.json -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.PROSPICIENTIA_URL }}/api/classify")
+
+          echo "HTTP Status: $HTTP_STATUS"
+          echo "Response:"
+          cat /tmp/response.json
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "Classify endpoint returned non-200 status: $HTTP_STATUS"
+            exit 1
+          fi
+
+          # Parse and display summary
+          echo ""
+          echo "--- Summary ---"
+          cat /tmp/response.json | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          r = d.get('results', {})
+          print(f\"Processed: {r.get('processed', 0)}\")
+          print(f\"Classified: {r.get('classified', 0)}\")
+          print(f\"Written: {r.get('written', 0)}\")
+          print(f\"Skipped: {r.get('skipped', 0)}\")
+          print(f\"Errors: {r.get('errors', 0)}\")
+          " 2>/dev/null || true
