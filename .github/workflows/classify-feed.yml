@@ -1,7 +1,8 @@
 # .github/workflows/classify-feed.yml
 # Free alternative to Vercel Pro crons
-# Hits /api/classify every 30 minutes via GitHub Actions scheduled workflow
-# GitHub Actions free tier: 2,000 minutes/month — this uses ~1,440 min/month (fine)
+# Hits /api/classify every 2 hours (120 minutes) via GitHub Actions scheduled workflow
+# GitHub Actions free tier: 2,000 minutes/month — this uses ~360 min/month (well within limit)
+# 21 countries — Phase 1 (vulnerable) + Phase 2 (advanced economies)
 #
 # Setup:
 #   1. Place this file at .github/workflows/classify-feed.yml in your repo
@@ -14,7 +15,7 @@ name: Classify feed
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # Every 30 minutes — free on GitHub Actions
+    - cron: "0 */2 * * *"    # Every 2 hours (120 minutes) — free on GitHub Actions
   workflow_dispatch:          # Allow manual trigger from GitHub Actions UI
 
 jobs:
